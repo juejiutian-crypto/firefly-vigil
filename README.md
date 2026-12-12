@@ -4,9 +4,13 @@
 
 升级不会暂停游戏：屏幕顶部会出现三个强化选项，边打边选；不选它就一直挂着，连升几级会一组接一组给出。
 
-## 怎么运行
+## 在线玩
 
-解压后双击 `index.html`，用 Chrome、Edge、Safari 或 Firefox 打开即可。不需要安装任何东西，也不需要本地服务器或联网。
+直接打开 https://juejiutian-crypto.github.io/firefly-vigil/ 就能玩，不用下载。
+
+## 下载到本地玩
+
+在仓库页点 Code，再点 Download ZIP。解压后双击 `index.html`，用 Chrome、Edge、Safari 或 Firefox 打开即可。不需要安装任何东西，也不需要本地服务器或联网。
 
 ## 操作
 
