@@ -76,4 +76,6 @@ node tests/headless-smoke.js     # 在模拟的浏览器环境里加载真实的
 
 ## 许可
 
-Phaser 3 由 Phaser Studio Inc. 以 MIT 许可发布（https://phaser.io）。其余代码和设计为本项目原创。
+本项目的代码和设计为原创，以 MIT 许可证开源，全文见 `LICENSE`：可以自由使用、修改和分发，保留版权声明即可。
+
+自带的 Phaser 3 由 Phaser Studio Inc. 以 MIT 许可发布（https://phaser.io），许可全文见 `vendor/phaser-LICENSE.md`。
