@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>萤火守夜</title>
+  <meta name="claude:search" content="萤火守夜是一款原创的俯视角生存闯关小游戏（类幸存者 Roguelite）。玩家操控一只萤火虫在黑夜里移动和冲刺，用鼠标瞄准、自己发射萤光弹击退涌来的影子，拾取光尘升级并三选一强化，撑过五分钟到天亮即获胜。画面为深色夜景加发光的几何图形，支持键鼠和触屏双摇杆。">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="game"></div>
+    <div id="vignette"></div>
+
+    <!-- 战斗中的抬头显示 -->
+    <div id="hud" class="layer" hidden>
+      <div class="xpbar"><div class="xpbar-fill" id="xp-fill"></div></div>
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hpbar"><div class="hpbar-fill" id="hp-fill"></div><span id="hp-text">100 / 100</span></div>
+          <div class="hud-level">等级 <b id="level-text">1</b></div>
+        </div>
+        <div class="hud-center">
+          <div class="timer-label">距离天亮</div>
+          <div class="timer" id="timer-text">5:00</div>
+        </div>
+        <div class="hud-right">
+          <div class="kills">击退 <b id="kills-text">0</b></div>
+          <button class="icon-btn" id="btn-mute" type="button" aria-label="声音开关">♪</button>
+          <button class="icon-btn" id="btn-pause" type="button" aria-label="暂停">❚❚</button>
+        </div>
+      </div>
+      <!-- 顶部居中的一摞：升级提醒条（不暂停游戏）在上，首领血条在下 -->
+      <div class="hud-stack">
+        <div class="upgrade-bar" id="upgrade-bar" hidden>
+          <div class="upgrade-head">
+            <b>升级了！</b><span id="upgrade-level"></span>
+            <span class="pc">按 1 / 2 / 3 选强化</span><span class="touch">点一项强化</span>
+            <em id="upgrade-more" hidden></em>
+          </div>
+          <div class="cards" id="cards"></div>
+        </div>
+        <div class="boss-bar" id="boss-bar" hidden>
+          <span>夜魇</span>
+          <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+        </div>
+      </div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="loadout" id="loadout"></div>
+      <button class="dash-btn" id="btn-dash" type="button" aria-label="冲刺"><span>冲刺</span><i id="dash-cd"></i></button>
+      <div class="stick" id="stick" hidden><div class="stick-knob" id="stick-knob"></div></div>
+      <div class="stick aim" id="aim-stick" hidden><div class="stick-knob" id="aim-stick-knob"></div></div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="screen-menu" class="layer screen">
+      <div class="panel">
+        <h1 class="title">萤火守夜</h1>
+        <p class="tagline">长夜漫漫，影子正从四面八方涌来。<br>守住这点光，撑到天亮。</p>
+        <button class="btn primary" id="btn-start" type="button">开始守夜</button>
+        <div class="best" id="best-text"></div>
+        <ul class="help">
+          <li><b>移动</b><span class="pc">WASD 或方向键</span><span class="touch">在左半屏按住拖动</span></li>
+          <li><b>射击</b><span class="pc">鼠标瞄准，按住左键发射萤光弹</span><span class="touch">在右半屏按住拖动，朝拖的方向发射萤光弹</span></li>
+          <li><b>冲刺</b><span class="pc">空格（冲刺中无敌）</span><span class="touch">右下角按钮（冲刺中无敌）</span></li>
+          <li><b>其他武器</b><span>光羽、光脉冲、连锁星火拿到后自动生效</span></li>
+          <li><b>成长</b><span>拾取光尘升级，屏幕顶部会出现三选一，游戏不会停</span></li>
+          <li class="pc"><b>按键</b><span>Esc 暂停 · M 静音 · 1/2/3 选强化</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="screen-pause" class="layer screen" hidden>
+      <div class="panel">
+        <h2>已暂停</h2>
+        <div class="loadout-detail" id="pause-loadout"></div>
+        <button class="btn primary" id="btn-resume" type="button">继续</button>
+        <button class="btn" id="btn-restart" type="button">重新开始</button>
+        <button class="btn" id="btn-quit" type="button">回到主菜单</button>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="screen-result" class="layer screen" hidden>
+      <div class="panel">
+        <h2 id="result-title">天亮了</h2>
+        <p class="sub" id="result-sub"></p>
+        <div class="stats" id="result-stats"></div>
+        <button class="btn primary" id="btn-again" type="button">再来一局</button>
+        <button class="btn" id="btn-menu" type="button">回到主菜单</button>
+      </div>
+    </div>
+
+    <div id="fatal" hidden></div>
+  </div>
+
+  <!-- 引擎 -->
+  <script src="vendor/phaser.min.js"></script>
+
+  <!-- 核心工具（纯逻辑，不依赖引擎） -->
+  <script src="src/core/EventBus.js"></script>
+  <script src="src/core/StateMachine.js"></script>
+  <script src="src/core/Pool.js"></script>
+  <script src="src/core/SpatialHash.js"></script>
+  <script src="src/core/Rng.js"></script>
+
+  <!-- 数据表 -->
+  <script src="src/data/config.js"></script>
+  <script src="src/data/enemies.js"></script>
+  <script src="src/data/weapons.js"></script>
+  <script src="src/data/waves.js"></script>
+
+  <!-- 模拟层（纯逻辑，可在 Node 里跑） -->
+  <script src="src/sim/Combat.js"></script>
+  <script src="src/sim/EnemyBehaviors.js"></script>
+  <script src="src/sim/EnemySystem.js"></script>
+  <script src="src/sim/Director.js"></script>
+  <script src="src/sim/PlayerSystem.js"></script>
+  <script src="src/sim/ProjectileSystem.js"></script>
+  <script src="src/sim/PickupSystem.js"></script>
+  <script src="src/sim/WeaponSystem.js"></script>
+  <script src="src/sim/Progression.js"></script>
+  <script src="src/sim/World.js"></script>
+
+  <!-- 表现层（Phaser） -->
+  <script src="src/view/Textures.js"></script>
+  <script src="src/view/SpritePool.js"></script>
+  <script src="src/view/FxSystem.js"></script>
+  <script src="src/view/AudioSystem.js"></script>
+  <script src="src/view/GameScene.js"></script>
+
+  <!-- 界面层（DOM）与输入 -->
+  <script src="src/ui/Storage.js"></script>
+  <script src="src/ui/InputController.js"></script>
+  <script src="src/ui/Hud.js"></script>
+  <script src="src/ui/Screens.js"></script>
+
+  <!-- 启动 -->
+  <script src="src/app/main.js"></script>
+</body>
+</html>
